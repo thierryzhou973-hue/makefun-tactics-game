@@ -41,5 +41,5 @@ if(sel&&u&&u.team&&dist(sel,u)<=sel.rg&&!sel.acted){u.hp-=sel.atk;sel.acted=true
 if(u&&!u.team){sel=u;draw();return}
 if(sel&&!sel.moved&&Math.abs(i-sel.x)+Math.abs(j-sel.y)<=sel.mv&&!u){sel.x=i;sel.y=j;sel.moved=true;draw()}};
 addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();endTurn()}});
-draw();sel=units[1];draw();
+draw();sel=units[1];draw();log('🏹 Archer sélectionné : zones jaunes = déplacement, rouges = portée');
 </script></body></html>
