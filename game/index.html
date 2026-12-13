@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Escouade Aube — Tactique</title>
+<style>body{margin:0;background:#14202e;color:#fff;font-family:system-ui}canvas{display:block;margin:auto}#hud{position:fixed;top:8px;left:8px;background:#000a;padding:10px 14px;border-radius:12px;line-height:1.5;z-index:2}#side{position:fixed;right:8px;top:8px;background:#000a;padding:10px 14px;border-radius:12px;z-index:2;line-height:1.6}</style></head>
+<body><div id="hud">⚔️ <b>Escouade Aube</b><br>Tour <span id="turn">1</span> · <span id="phase">À toi : clique une unité bleue, déplace, attaque</span><br>Espace / bouton : fin du tour</div>
+<div id="side"><b>Ordre des tours</b><div id="order"></div><button onclick="endTurn()" style="font-size:16px;padding:6px 14px;border-radius:8px">Fin du tour ⏭</button><div id="log"></div></div>
+<canvas id="g" width="880" height="640"></canvas>
+<script>
+const cv=document.getElementById('g'),x=cv.getContext('2d'),N=10,S=64,OX=40,OY=40;let turn=1,sel=null,over='';
+let units=[
+ {n:'Capitaine',e:'🛡️',team:0,x:1,y:8,hp:30,mv:3,rg:1,atk:9},
+ {n:'Archer',e:'🏹',team:0,x:2,y:9,hp:20,mv:3,rg:3,atk:7},
+ {n:'Mage',e:'🔮',team:0,x:0,y:9,hp:18,mv:2,rg:3,atk:11},
+ {n:'Chevalier',e:'🐴',team:0,x:3,y:8,hp:26,mv:4,rg:1,atk:8},
+ {n:'Gobelin',e:'👺',team:1,x:7,y:1,hp:16,mv:3,rg:1,atk:6},
+ {n:'Orc',e:'👹',team:1,x:8,y:2,hp:26,mv:2,rg:1,atk:9},
+ {n:'Sorcier noir',e:'🧙',team:1,x:9,y:0,hp:18,mv:2,rg:3,atk:10},
+ {n:'Loup',e:'🐺',team:1,x:6,y:2,hp:14,mv:4,rg:1,atk:7}];
+units.forEach(u=>{u.moved=false;u.acted=false});
+const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+function draw(){x.fillStyle='#1d3a2a';x.fillRect(0,0,880,640);
+for(let i=0;i<N;i++)for(let j=0;j<N;j++){x.fillStyle=(i+j)%2?'#2e5d3a':'#37734a';if(i>6&&j<3)x.fillStyle='#5d4a2e';if(i<3&&j>6)x.fillStyle='#2e4d6d';x.fillRect(OX+i*S,OY+j*S,S-2,S-2)}
+x.font='26px serif';x.fillText('🌲',OX+5*S+16,OY+1*S+40);x.fillText('🌲',OX+4*S+16,OY+5*S+40);x.fillText('🏰',OX+9*S+14,OY+0*S+42);x.fillText('🏕️',OX+0*S+14,OY+9*S+42);
+if(sel){x.fillStyle='#ffd16688';for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!sel.moved&&Math.abs(i-sel.x)+Math.abs(j-sel.y)<=sel.mv)x.fillRect(OX+i*S,OY+j*S,S-2,S-2);
+x.strokeStyle='#ff5964';x.lineWidth=3;units.filter(u=>u.team&&dist(sel,u)<=sel.rg).forEach(u=>x.strokeRect(OX+u.x*S+3,OY+u.y*S+3,S-8,S-8))}
+units.forEach(u=>{x.beginPath();x.arc(OX+u.x*S+S/2,OY+u.y*S+S/2,25,0,7);x.fillStyle=u.team?'#8d2f39':'#1d6fb8';x.fill();x.lineWidth=sel==u?4:2;x.strokeStyle=sel==u?'#ffd166':'#fff';x.stroke();
+x.font='28px serif';x.fillText(u.e,OX+u.x*S+17,OY+u.y*S+42);
+x.fillStyle='#000';x.fillRect(OX+u.x*S+6,OY+u.y*S+52,52,7);x.fillStyle=u.hp>12?'#7bf1a8':'#ff5964';x.fillRect(OX+u.x*S+6,OY+u.y*S+52,52*Math.max(u.hp,0)/30,7);
+x.fillStyle='#fff';x.font='11px system-ui';x.fillText(u.n+' '+u.hp,OX+u.x*S+4,OY+u.y*S+14)});
+if(over){x.fillStyle='#000c';x.fillRect(140,250,600,140);x.fillStyle='#ffd166';x.font='bold 44px system-ui';x.fillText(over,240,330)}
+document.getElementById('turn').textContent=turn;
+document.getElementById('order').innerHTML=units.map(u=>(u.team?'🔴 ':'🔵 ')+u.e+' '+u.n+' — PV '+u.hp+' · portée '+u.rg).join('<br>')}
+function log(m){document.getElementById('log').innerHTML=m}
+function check(){if(!units.some(u=>u.team))over='🏆 Victoire !';if(!units.some(u=>!u.team))over='💀 Défaite…'}
+function endTurn(){if(over)return;document.getElementById('phase').textContent='Tour ennemi…';sel=null;
+units.filter(u=>u.team).forEach(u=>{let foes=units.filter(f=>!f.team);if(!foes.length)return;let f=foes.sort((a,b)=>dist(u,a)-dist(u,b))[0];
+for(let s=0;s<u.mv&&dist(u,f)>u.rg;s++){if(u.x<f.x)u.x++;else if(u.x>f.x)u.x--;else if(u.y<f.y)u.y++;else if(u.y>f.y)u.y--}
+if(dist(u,f)<=u.rg){f.hp-=u.atk;log(u.e+' '+u.n+' frappe '+f.n+' (-'+u.atk+')');if(f.hp<=0)units.splice(units.indexOf(f),1)}});
+turn++;units.forEach(u=>{u.moved=false;u.acted=false});check();
+document.getElementById('phase').textContent='À toi : clique une unité bleue';draw()}
+cv.onclick=e=>{if(over)return;let i=Math.floor((e.offsetX-OX)/S),j=Math.floor((e.offsetY-OY)/S);let u=units.find(u=>u.x==i&&u.y==j);
+if(sel&&u&&u.team&&dist(sel,u)<=sel.rg&&!sel.acted){u.hp-=sel.atk;sel.acted=true;log(sel.e+' '+sel.n+' attaque '+u.n+' (-'+sel.atk+')');if(u.hp<=0)units.splice(units.indexOf(u),1);check();draw();return}
+if(u&&!u.team){sel=u;draw();return}
+if(sel&&!sel.moved&&Math.abs(i-sel.x)+Math.abs(j-sel.y)<=sel.mv&&!u){sel.x=i;sel.y=j;sel.moved=true;draw()}};
+addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();endTurn()}});
+draw();sel=units[1];draw();
+</script></body></html>
